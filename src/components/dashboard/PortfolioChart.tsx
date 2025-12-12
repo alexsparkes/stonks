@@ -1,16 +1,38 @@
+import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore'
 import { Card } from '../common/Card'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot } from 'recharts'
 import { getPortfolioHistory, formatPortfolioHistoryForChart } from '../../utils/portfolioHistory'
 
+type TimeRange = '1M' | '1Y' | 'ALL';
+
 export function PortfolioChart() {
+  const [timeRange, setTimeRange] = useState<TimeRange>('1Y');
   const humanPlayer = useGameStore(state => state.humanPlayer)
   const companies = useGameStore(state => state.companies)
   const currentTurn = useGameStore(state => state.currentTurn)
 
   // Get or backfill portfolio history
   const rawHistory = getPortfolioHistory(humanPlayer, companies, currentTurn)
-  const chartData = formatPortfolioHistoryForChart(rawHistory)
+  
+  const filteredHistory = rawHistory.filter(item => {
+    switch (timeRange) {
+      case '1M':
+        return item.turn >= currentTurn - 1;
+      case '1Y':
+        return item.turn >= currentTurn - 12;
+      case 'ALL':
+      default:
+        return true;
+    }
+  });
+
+  const chartData = formatPortfolioHistoryForChart(filteredHistory);
+
+  // Get buy/sell transactions
+  const transactions = humanPlayer.portfolio.transactionHistory
+  const buyTransactions = transactions.filter(t => t.type === 'BUY')
+  const sellTransactions = transactions.filter(t => t.type === 'SELL')
 
   // Handle first turn case
   if (chartData.length === 0 || currentTurn === 1) {
@@ -23,8 +45,26 @@ export function PortfolioChart() {
     )
   }
 
+  const renderTimeRangeButtons = () => (
+    <div className="flex items-center gap-1">
+      {(['1M', '1Y', 'ALL'] as TimeRange[]).map(range => (
+        <button
+          key={range}
+          onClick={() => setTimeRange(range)}
+          className={`px-2 py-1 text-xs font-mono rounded-md transition-colors ${
+            timeRange === range
+              ? 'bg-terminal-accent text-terminal-bg font-bold'
+              : 'text-terminal-muted hover:bg-terminal-border hover:text-terminal-text'
+          }`}
+        >
+          {range}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <Card title="Portfolio Value">
+    <Card title="Portfolio Value" headerContent={renderTimeRangeButtons()}>
       <div className="bg-terminal-panel rounded-lg p-4 border border-terminal-border">
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={chartData}>
@@ -60,8 +100,52 @@ export function PortfolioChart() {
               dot={{ fill: '#00d4ff', r: 3 }}
               activeDot={{ r: 5, fill: '#00ffff' }}
             />
+
+            {/* Buy transaction markers */}
+            {buyTransactions.map((transaction, index) => {
+              const dataPoint = chartData.find(d => d.turn === transaction.turn)
+              if (!dataPoint) return null
+              return (
+                <ReferenceDot
+                  key={`buy-${transaction.turn}-${index}`}
+                  x={dataPoint.label}
+                  y={dataPoint.value}
+                  r={6}
+                  fill="#00ff88"
+                  stroke="#0a0e1a"
+                  strokeWidth={2}
+                />
+              )
+            })}
+
+            {/* Sell transaction markers */}
+            {sellTransactions.map((transaction, index) => {
+              const dataPoint = chartData.find(d => d.turn === transaction.turn)
+              if (!dataPoint) return null
+              return (
+                <ReferenceDot
+                  key={`sell-${transaction.turn}-${index}`}
+                  x={dataPoint.label}
+                  y={dataPoint.value}
+                  r={6}
+                  fill="#ff8800"
+                  stroke="#0a0e1a"
+                  strokeWidth={2}
+                />
+              )
+            })}
           </LineChart>
         </ResponsiveContainer>
+        <div className="flex items-center justify-center gap-6 mt-3 text-xs">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-neon-green border-2 border-terminal-bg"></div>
+            <span className="text-terminal-muted">Buy</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-neon-orange border-2 border-terminal-bg"></div>
+            <span className="text-terminal-muted">Sell</span>
+          </div>
+        </div>
       </div>
     </Card>
   )

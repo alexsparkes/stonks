@@ -1,16 +1,15 @@
 import { useGameStore } from '../../store/gameStore'
+import { getDateForTurn } from '../../utils/date';
 import { Card } from '../common/Card'
 import { formatPercent } from '../../utils/formatting'
 
-export function NewsFeed() {
+export function NewsFeed({ showAll = false }: { showAll?: boolean }) {
   const newsEvents = useGameStore(state => state.newsEvents)
   const companies = useGameStore(state => state.companies)
   const currentTurn = useGameStore(state => state.currentTurn)
 
-  // Get latest 10 news events
-  const recentNews = [...newsEvents]
-    .sort((a, b) => b.turn - a.turn)
-    .slice(0, 10)
+  const sortedNews = [...newsEvents].sort((a, b) => b.turn - a.turn)
+  const displayNews = showAll ? sortedNews : sortedNews.slice(0, 10)
 
   const getCompanyName = (companyId: string | undefined) => {
     if (!companyId) return null
@@ -19,17 +18,18 @@ export function NewsFeed() {
   }
 
   return (
-    <Card title="Market News">
-      {recentNews.length === 0 ? (
+    <Card title="Doomburg">
+      {displayNews.length === 0 ? (
         <div className="text-center text-gray-400 py-8">
           No news yet. Click "End Turn" to see market events!
         </div>
       ) : (
         <div className="space-y-3">
-          {recentNews.map(news => {
+          {displayNews.map(news => {
             const isRecent = news.turn === currentTurn
             const impactPercent = news.impact * 100
-            const impactColor = news.impact >= 0 ? 'text-green-400' : 'text-red-400'
+            const impactColor =
+              news.impact >= 0 ? 'text-green-400' : 'text-red-400'
             const companyName = getCompanyName(news.affectedCompanyId)
 
             return (
@@ -48,7 +48,7 @@ export function NewsFeed() {
                         </span>
                       )}
                       <span className="text-xs text-gray-400">
-                        Turn {news.turn}
+                        {getDateForTurn(news.turn)}
                       </span>
                     </div>
                     <h3 className="font-semibold text-white mb-1">

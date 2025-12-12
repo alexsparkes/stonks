@@ -113,8 +113,8 @@ export interface LeaderboardEntry {
 export interface GameState {
   // Core state
   currentTurn: number
-  gameYear: number
   isProcessingTurn: boolean
+  gameStartDate: string;
 
   // Players
   humanPlayer: Player

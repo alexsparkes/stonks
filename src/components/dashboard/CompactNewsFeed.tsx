@@ -1,17 +1,17 @@
-import { useState } from 'react'
+import { Link } from 'react-router-dom';
 import { useGameStore } from '../../store/gameStore'
 import { Card } from '../common/Card'
+import { getDateForTurn } from '../../utils/date';
 import { formatPercent } from '../../utils/formatting'
 
 export function CompactNewsFeed() {
-  const [expanded, setExpanded] = useState(false)
   const newsEvents = useGameStore(state => state.newsEvents)
   const companies = useGameStore(state => state.companies)
   const currentTurn = useGameStore(state => state.currentTurn)
 
   // Get latest news (sorted by turn, descending)
   const sortedNews = [...newsEvents].sort((a, b) => b.turn - a.turn)
-  const displayNews = expanded ? sortedNews.slice(0, 10) : sortedNews.slice(0, 3)
+  const displayNews = sortedNews.slice(0, 3)
   const hasMore = sortedNews.length > 3
 
   const getCompanyName = (companyId: string | undefined) => {
@@ -22,7 +22,7 @@ export function CompactNewsFeed() {
 
   if (newsEvents.length === 0) {
     return (
-      <Card title="Market News">
+      <Card title="Doomburg">
         <div className="text-center text-terminal-muted py-8">
           No news yet. Play a turn to see market events!
         </div>
@@ -31,7 +31,7 @@ export function CompactNewsFeed() {
   }
 
   return (
-    <Card title="Market News">
+    <Card title="Doomburg">
       <div className="space-y-2">
         {displayNews.map(news => {
           const isRecent = news.turn === currentTurn
@@ -56,7 +56,7 @@ export function CompactNewsFeed() {
                       </span>
                     )}
                     <span className="text-xs text-terminal-muted font-mono">
-                      T{news.turn}
+                      {getDateForTurn(news.turn)}
                     </span>
                   </div>
 
@@ -99,12 +99,12 @@ export function CompactNewsFeed() {
 
       {/* View More/Less Button */}
       {hasMore && (
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="w-full mt-3 py-2 text-center text-terminal-accent hover:text-neon-cyan font-mono text-sm font-bold border border-terminal-border hover:border-terminal-accent rounded transition-colors"
+        <Link
+          to="/doomburg"
+          className="block w-full mt-3 py-2 text-center text-terminal-accent hover:text-neon-cyan font-mono text-sm font-bold border border-terminal-border hover:border-terminal-accent rounded transition-colors"
         >
-          {expanded ? '← VIEW LESS' : 'VIEW ALL →'}
-        </button>
+          VIEW ALL →
+        </Link>
       )}
     </Card>
   )

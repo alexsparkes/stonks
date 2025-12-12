@@ -63,8 +63,8 @@ function createAIPlayers(): Player[] {
 function createInitialState(): GameState {
   return {
     currentTurn: 1,
-    gameYear: 1,
     isProcessingTurn: false,
+    gameStartDate: '2025-01-01',
     humanPlayer: createInitialPlayer(),
     aiPlayers: createAIPlayers(),
     companies: generateInitialCompanies(),

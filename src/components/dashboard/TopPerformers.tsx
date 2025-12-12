@@ -53,36 +53,36 @@ export function TopPerformers() {
   const filtered = showGainers
     ? sorted.filter(p => p.gainLossPercent > 0).slice(0, 5)
     : sorted.filter(p => p.gainLossPercent < 0).slice(0, 5)
+    
+  const renderHeaderContent = () => (
+    <div className="flex gap-2">
+      <button
+        onClick={() => setShowGainers(true)}
+        className={`px-3 py-1 text-xs rounded transition-colors ${
+          showGainers
+            ? 'bg-neon-green text-terminal-bg font-bold'
+            : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-terminal-text'
+        }`}
+      >
+        Gainers
+      </button>
+      <button
+        onClick={() => setShowGainers(false)}
+        className={`px-3 py-1 text-xs rounded transition-colors ${
+          !showGainers
+            ? 'bg-red-400 text-terminal-bg font-bold'
+            : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-terminal-text'
+        }`}
+      >
+        Losers
+      </button>
+    </div>
+  );
 
   return (
     <Card
-      title={
-        <div className="flex items-center justify-between">
-          <span>Top Performers</span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowGainers(true)}
-              className={`px-3 py-1 text-xs rounded transition-colors ${
-                showGainers
-                  ? 'bg-neon-green text-terminal-bg font-bold'
-                  : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-terminal-text'
-              }`}
-            >
-              Gainers
-            </button>
-            <button
-              onClick={() => setShowGainers(false)}
-              className={`px-3 py-1 text-xs rounded transition-colors ${
-                !showGainers
-                  ? 'bg-red-400 text-terminal-bg font-bold'
-                  : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-terminal-text'
-              }`}
-            >
-              Losers
-            </button>
-          </div>
-        </div>
-      }
+      title="Top Performers"
+      headerContent={renderHeaderContent()}
     >
       {filtered.length === 0 ? (
         <div className="text-center text-terminal-muted py-8">
