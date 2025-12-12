@@ -1,0 +1,221 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { GameState, Player, Sector, LeaderboardEntry, AIStrategyType } from '../types/game.types'
+import { generateInitialCompanies } from '../data/initialCompanies'
+import { STARTING_CASH } from '../data/constants'
+import { processTurn } from '../engine/game/turnProcessor'
+import { executeTrade, TradeResult } from '../engine/game/tradeExecutor'
+import {
+  calculatePortfolioValue,
+  calculateStockValue,
+  calculateReturn,
+  calculateReturnAmount
+} from '../engine/game/portfolioCalculator'
+
+interface GameStore extends GameState {
+  // Actions
+  initializeGame: () => void
+  advanceTurn: () => void
+  makeTrade: (companyId: string, type: 'BUY' | 'SELL', shares: number) => TradeResult
+  resetGame: () => void
+
+  // Selectors
+  getLeaderboard: () => LeaderboardEntry[]
+  getPortfolioValue: (playerId: string) => number
+  getCompanyById: (companyId: string) => ReturnType<typeof gameStore.getState>['companies'][0] | undefined
+}
+
+function createInitialPlayer(): Player {
+  return {
+    id: 'human-player',
+    name: 'You',
+    isHuman: true,
+    portfolio: {
+      playerId: 'human-player',
+      cash: STARTING_CASH,
+      holdings: [],
+      transactionHistory: []
+    }
+  }
+}
+
+function createAIPlayers(): Player[] {
+  const aiConfigs = [
+    { id: 'ai-warren', name: 'Warren', strategy: AIStrategyType.VALUE_INVESTOR },
+    { id: 'ai-flash', name: 'Flash', strategy: AIStrategyType.MOMENTUM_TRADER },
+    { id: 'ai-rebel', name: 'Rebel', strategy: AIStrategyType.CONTRARIAN }
+  ]
+
+  return aiConfigs.map(config => ({
+    id: config.id,
+    name: config.name,
+    isHuman: false,
+    aiStrategy: config.strategy,
+    portfolio: {
+      playerId: config.id,
+      cash: STARTING_CASH,
+      holdings: [],
+      transactionHistory: []
+    }
+  }))
+}
+
+function createInitialState(): GameState {
+  return {
+    currentTurn: 1,
+    gameYear: 1,
+    isProcessingTurn: false,
+    humanPlayer: createInitialPlayer(),
+    aiPlayers: createAIPlayers(),
+    companies: generateInitialCompanies(),
+    sectorTrends: {
+      [Sector.TECH]: 0,
+      [Sector.FINANCE]: 0,
+      [Sector.HEALTHCARE]: 0,
+      [Sector.ENERGY]: 0,
+      [Sector.CONSUMER_GOODS]: 0
+    },
+    newsEvents: [],
+    yearlyAwards: []
+  }
+}
+
+export const useGameStore = create<GameStore>()(
+  persist(
+    (set, get) => ({
+      // Initial state
+      ...createInitialState(),
+
+      // Actions
+      initializeGame: () => {
+        set(createInitialState())
+      },
+
+      advanceTurn: () => {
+        const state = get()
+        if (state.isProcessingTurn) return
+
+        set({ isProcessingTurn: true })
+
+        // Process turn (updates prices, increments turn)
+        const newState = processTurn(state)
+
+        // Track portfolio values for all players
+        const humanPortfolioValue = calculatePortfolioValue(newState.humanPlayer.portfolio, newState.companies)
+        const updatedHumanPlayer = {
+          ...newState.humanPlayer,
+          portfolioValueHistory: [
+            ...(newState.humanPlayer.portfolioValueHistory || []),
+            { turn: newState.currentTurn, value: humanPortfolioValue }
+          ]
+        }
+
+        const updatedAIPlayers = newState.aiPlayers.map(aiPlayer => {
+          const portfolioValue = calculatePortfolioValue(aiPlayer.portfolio, newState.companies)
+          return {
+            ...aiPlayer,
+            portfolioValueHistory: [
+              ...(aiPlayer.portfolioValueHistory || []),
+              { turn: newState.currentTurn, value: portfolioValue }
+            ]
+          }
+        })
+
+        set({
+          ...newState,
+          humanPlayer: updatedHumanPlayer,
+          aiPlayers: updatedAIPlayers,
+          isProcessingTurn: false
+        })
+      },
+
+      makeTrade: (companyId: string, type: 'BUY' | 'SELL', shares: number): TradeResult => {
+        const state = get()
+        const company = state.companies.find(c => c.id === companyId)
+
+        if (!company) {
+          return {
+            success: false,
+            message: 'Company not found'
+          }
+        }
+
+        const { updatedPlayer, result } = executeTrade(
+          state.humanPlayer,
+          company,
+          type,
+          shares,
+          state.currentTurn
+        )
+
+        if (result.success) {
+          set({
+            humanPlayer: updatedPlayer
+          })
+        }
+
+        return result
+      },
+
+      resetGame: () => {
+        set(createInitialState())
+      },
+
+      // Selectors
+      getLeaderboard: (): LeaderboardEntry[] => {
+        const state = get()
+        const allPlayers = [state.humanPlayer, ...state.aiPlayers]
+
+        const entries = allPlayers.map(player => {
+          const portfolioValue = calculatePortfolioValue(player.portfolio, state.companies)
+          const stockValue = calculateStockValue(player.portfolio, state.companies)
+          const cashValue = player.portfolio.cash
+          const totalReturn = calculateReturn(player.portfolio, state.companies)
+          const totalReturnAmount = calculateReturnAmount(player.portfolio, state.companies)
+
+          return {
+            playerId: player.id,
+            playerName: player.name,
+            portfolioValue,
+            cashValue,
+            stockValue,
+            totalReturn,
+            totalReturnAmount,
+            rank: 0 // Will be set after sorting
+          }
+        })
+
+        // Sort by portfolio value (descending)
+        entries.sort((a, b) => b.portfolioValue - a.portfolioValue)
+
+        // Assign ranks
+        entries.forEach((entry, index) => {
+          entry.rank = index + 1
+        })
+
+        return entries
+      },
+
+      getPortfolioValue: (playerId: string): number => {
+        const state = get()
+        const player = playerId === state.humanPlayer.id
+          ? state.humanPlayer
+          : state.aiPlayers.find(p => p.id === playerId)
+
+        if (!player) return 0
+        return calculatePortfolioValue(player.portfolio, state.companies)
+      },
+
+      getCompanyById: (companyId: string) => {
+        const state = get()
+        return state.companies.find(c => c.id === companyId)
+      }
+    }),
+    {
+      name: 'stonks-game-storage',
+      version: 1,
+    }
+  )
+)
+
+export const gameStore = useGameStore
