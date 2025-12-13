@@ -45,7 +45,7 @@ export function GameOverScreen({
             <p className="text-terminal-text mb-6">
               As outlined in your employment contract, all junior traders must
               achieve a minimum annual return of{" "}
-              <span className="text-terminal-accent font-bold">25%</span> to
+              <span className="text-terminal-accent font-bold">15%</span> to
               maintain their position.
             </p>
           </div>

@@ -144,6 +144,14 @@ export interface Player {
   watchlist: string[]
   aiStrategy?: AIStrategyType
   portfolioValueHistory?: { turn: number; value: number }[]
+  traderLevel?: number // 1 = Junior, 2 = Senior, 3 = Lead, 4 = VP, 5 = Managing Director
+}
+
+export interface TraderLevelConfig {
+  level: number
+  title: string
+  requiredReturn: number // Annual return target (e.g., 0.15 = 15%)
+  promotionReturn?: number // Return needed to get promoted (optional)
 }
 
 export type GameEventType = 'company' | 'sector' | 'macro' | 'chain';

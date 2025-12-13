@@ -5,6 +5,7 @@ import { TopPerformers } from "./TopPerformers";
 import { CompactNewsFeed } from "./CompactNewsFeed";
 import { AIPerformanceWidget } from "./AIPerformanceWidget";
 import { Watchlist } from "./Watchlist";
+import { TraderLevelWidget } from "./TraderLevelWidget";
 import { TradeModal } from "../market/TradeModal";
 import { Company } from "../../types/game.types";
 
@@ -25,6 +26,7 @@ export function Dashboard() {
 
           {/* RIGHT COLUMN - News & Leaderboard */}
           <div className="lg:col-span-4 space-y-4">
+            <TraderLevelWidget />
             <Watchlist onSelectCompany={setSelectedCompany} />
             <CompactNewsFeed />
             <AIPerformanceWidget />

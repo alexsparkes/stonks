@@ -330,11 +330,20 @@ export function processTurn(gameState: GameState): GameState {
     dividendResult.humanDividends
   );
 
+  // Handle promotion if it occurred
+  let finalHumanPlayer = updatedHumanPlayer;
+  if (emailResult.promoted && emailResult.newLevel) {
+    finalHumanPlayer = {
+      ...updatedHumanPlayer,
+      traderLevel: emailResult.newLevel
+    };
+  }
+
   return {
     ...gameState,
     currentTurn: newTurn,
     companies: updatedCompanies,
-    humanPlayer: updatedHumanPlayer,
+    humanPlayer: finalHumanPlayer,
     aiPlayers: finalAIPlayers,
     sectorTrends: updatedSectorTrends,
     newsEvents: allNews,

@@ -1,5 +1,6 @@
 import { GameState, GameEvent, Email, Company, DividendPayment } from '../../types/game.types';
 import { formatCurrency } from '../../utils/formatting';
+import { getTraderLevelConfig, getNextLevelConfig } from '../../data/traderLevels';
 
 // A simple ID generator for now
 const uuidv4 = () => String(Date.now() + Math.random());
@@ -22,7 +23,7 @@ const createMacroEventEmail = (event: GameEvent, turn: number): Email => ({
     read: false,
 });
 
-function generatePerformanceReviewEmail(gameState: GameState): { email: Email | null, shouldTerminate: boolean, terminationData?: any } {
+function generatePerformanceReviewEmail(gameState: GameState): { email: Email | null, shouldTerminate: boolean, terminationData?: any, promoted?: boolean, newLevel?: number } {
   const { humanPlayer, currentTurn } = gameState;
   const history = humanPlayer.portfolioValueHistory;
 
@@ -48,25 +49,47 @@ function generatePerformanceReviewEmail(gameState: GameState): { email: Email | 
   if (startValue === 0) return { email: null, shouldTerminate: false };
 
   const annualReturn = (endValue - startValue) / startValue;
-  const target = 0.25; // 25%
   const year = Math.floor(currentTurn / 12);
+  
+  // Get current level config (default to level 1 if not set)
+  const currentLevel = humanPlayer.traderLevel || 1;
+  const levelConfig = getTraderLevelConfig(currentLevel);
+  const nextLevelConfig = getNextLevelConfig(currentLevel);
+  
+  const requiredReturn = levelConfig.requiredReturn;
+  const promotionReturn = levelConfig.promotionReturn;
 
   let subject = '';
   let body = '';
   let shouldTerminate = false;
+  let promoted = false;
+  let newLevel = currentLevel;
 
-  if (annualReturn >= target) {
+  // Check for promotion first
+  if (promotionReturn && annualReturn >= promotionReturn && nextLevelConfig) {
+    promoted = true;
+    newLevel = nextLevelConfig.level;
+    subject = `PROMOTION: You've been promoted to ${nextLevelConfig.title}!`;
+    body = `Dear ${gameState.playerName},\n\nExceptional work! Your annual portfolio return of ${(annualReturn * 100).toFixed(2)}% has far exceeded expectations.\n\nEffective immediately, you are being promoted to ${nextLevelConfig.title}!\n\nYour new annual performance target is ${(nextLevelConfig.requiredReturn * 100).toFixed(0)}%.\n\nCongratulations,\nThe Management`;
+  } else if (annualReturn >= requiredReturn) {
+    // Met target but didn't get promoted
     subject = 'Annual Performance Review: Excellent Work!';
-    body = `Dear ${gameState.playerName},\n\nCongratulations! Your annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, exceeding the junior trader target of 25%.\n\nWe're impressed with your performance. Keep up the great work.\n\nBest,\nThe Management`;
+    if (promotionReturn && nextLevelConfig) {
+      body = `Dear ${gameState.playerName},\n\nCongratulations! Your annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, exceeding your ${levelConfig.title} target of ${(requiredReturn * 100).toFixed(0)}%.\n\nTo be promoted to ${nextLevelConfig.title}, you'll need to achieve ${(promotionReturn * 100).toFixed(0)}% annual returns. Keep pushing!\n\nBest,\nThe Management`;
+    } else {
+      // At max level
+      body = `Dear ${gameState.playerName},\n\nCongratulations! Your annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, exceeding your ${levelConfig.title} target of ${(requiredReturn * 100).toFixed(0)}%.\n\nAs our top trader, you continue to exemplify excellence. Well done.\n\nBest,\nThe Management`;
+    }
   } else {
-    // First year failure - warning
+    // Failed to meet target
     if (year === 1) {
+      // First year failure - warning
       subject = 'Annual Performance Review: Warning';
-      body = `Dear ${gameState.playerName},\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, which is below the required 25% target for your position.\n\nThis is your first year, so we're giving you another chance. However, consistent underperformance will result in immediate termination.\n\nImprove your performance or lose your job.\n\nRegards,\nThe Management`;
+      body = `Dear ${gameState.playerName},\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, which is below the required ${(requiredReturn * 100).toFixed(0)}% target for your position as ${levelConfig.title}.\n\nThis is your first year, so we're giving you another chance. However, consistent underperformance will result in immediate termination.\n\nImprove your performance or lose your job.\n\nRegards,\nThe Management`;
     } else {
       // Second or subsequent year failure - termination
       subject = 'Annual Performance Review: Termination Notice';
-      body = `Dear ${gameState.playerName},\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, which is below the required 25% target.\n\nAfter giving you multiple opportunities to meet our performance standards, we have no choice but to terminate your employment with Stonks Inc., effective immediately.\n\nYour position has been eliminated.\n\nRegards,\nThe Management`;
+      body = `Dear ${gameState.playerName},\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, which is below the required ${(requiredReturn * 100).toFixed(0)}% target for a ${levelConfig.title}.\n\nAfter giving you multiple opportunities to meet our performance standards, we have no choice but to terminate your employment with Stonks Inc., effective immediately.\n\nYour position has been eliminated.\n\nRegards,\nThe Management`;
       shouldTerminate = true;
     }
   }
@@ -81,6 +104,8 @@ function generatePerformanceReviewEmail(gameState: GameState): { email: Email | 
       read: false,
     },
     shouldTerminate,
+    promoted,
+    newLevel: promoted ? newLevel : undefined,
     terminationData: shouldTerminate ? {
       year,
       annualReturn,
@@ -176,9 +201,23 @@ export function generateEmailsForTurn(gameState: GameState, newEvents: GameEvent
       newEmails.push(reviewResult.email);
     }
     if (reviewResult.shouldTerminate) {
-      return { emails: newEmails, shouldTerminate: true, terminationData: reviewResult.terminationData };
+      return { 
+        emails: newEmails, 
+        shouldTerminate: true, 
+        terminationData: reviewResult.terminationData,
+        promoted: false
+      };
+    }
+    // Return promotion info if it occurred
+    if (reviewResult.promoted) {
+      return {
+        emails: newEmails,
+        shouldTerminate: false,
+        promoted: true,
+        newLevel: reviewResult.newLevel
+      };
     }
   }
 
-  return { emails: newEmails, shouldTerminate: false };
+  return { emails: newEmails, shouldTerminate: false, promoted: false };
 }

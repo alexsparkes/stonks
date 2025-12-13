@@ -64,6 +64,7 @@ function createInitialPlayer(): Player {
       optionsContracts: []
     },
     portfolioValueHistory: [{ turn: 1, value: STARTING_CASH }],
+    traderLevel: 1, // Start as Junior Trader
   }
 }
 
@@ -108,9 +109,11 @@ function createInitialState(): GameState {
 
 We're thrilled to have you on board as our newest Junior Trader. This is a fast-paced environment where results matter.
 
-Your performance will be reviewed at the end of each year. As a Junior Trader, your goal is to achieve a portfolio return of at least 25%.
+Your performance will be reviewed at the end of each year. As a Junior Trader, your goal is to achieve a portfolio return of at least 15%.
 
-Failure to meet this target will result in a formal review, and repeated underperformance may lead to termination of your contract.
+Exceed expectations (30%+ returns) and you'll be promoted to Senior Trader with increased responsibilities and targets.
+
+Failure to meet the minimum target will result in a formal review, and repeated underperformance may lead to termination of your contract.
 
 We've credited your trading account with ${formatCurrency(STARTING_CASH)}. Use it wisely.
 
@@ -185,7 +188,7 @@ export const useGameStore = create<GameStore>()(
         // Track portfolio values for all players
         const humanPortfolioValue = calculatePortfolioValue(newState.humanPlayer.portfolio, newState.companies)
         const updatedHumanPlayer = {
-          ...newState.humanPlayer,
+          ...newState.humanPlayer, // This includes the updated traderLevel from processTurn
           portfolioValueHistory: [
             ...(newState.humanPlayer.portfolioValueHistory || []),
             { turn: newState.currentTurn, value: humanPortfolioValue }

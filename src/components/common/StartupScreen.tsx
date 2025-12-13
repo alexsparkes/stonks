@@ -47,7 +47,7 @@ export function StartupScreen({ onStartGame }: StartupScreenProps) {
             <p>
               Your mission:{" "}
               <span className="text-terminal-text font-bold">
-                Achieve a 25% annual portfolio return
+                Achieve a 15% annual portfolio return
               </span>{" "}
               to keep your job. Fall short, and you'll face a performance
               review... or worse.

@@ -43,7 +43,7 @@ export function AIProfilesView() {
           traders at Stonks Inc.
         </p>
         <p className="text-sm text-gray-500 mb-6">
-          Remember: You need to achieve at least 25% annual return to keep your
+          Remember: You need to achieve at least 15% annual return to keep your
           job.
         </p>
 

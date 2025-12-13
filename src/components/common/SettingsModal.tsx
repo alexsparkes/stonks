@@ -65,7 +65,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             </p>
             <p className="mt-3">
               <strong className="text-white">Objective:</strong> Maintain at
-              least 25% annual returns or face termination.
+              least 15% annual returns or face termination.
             </p>
           </div>
         </div>
