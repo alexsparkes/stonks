@@ -23,16 +23,18 @@ export function MarketView() {
   // Filter companies by sector and search query
   const filteredCompanies = companies.filter((company) => {
     const matchesSector = !filterSector || company.sector === filterSector;
-    const matchesSearch = !searchQuery.trim() || 
+    const matchesSearch =
+      !searchQuery.trim() ||
       company.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       company.ticker.toLowerCase().includes(searchQuery.toLowerCase()) ||
       company.sector.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     return matchesSector && matchesSearch;
   });
 
   const renderCompany = (company: Company) => {
-    const priceChange = ((company.currentPrice - company.previousPrice) / company.previousPrice);
+    const priceChange =
+      (company.currentPrice - company.previousPrice) / company.previousPrice;
     const isPositive = priceChange >= 0;
 
     return (
@@ -50,7 +52,9 @@ export function MarketView() {
             <CompanyLogo ticker={company.ticker} size="md" />
             <div className="text-left">
               <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-terminal-text">{company.ticker}</span>
+                <span className="font-mono font-bold text-terminal-text">
+                  {company.ticker}
+                </span>
                 {company.isBankrupt && (
                   <span className="px-2 py-0.5 bg-terminal-danger/20 text-terminal-danger text-xs font-mono rounded border border-terminal-danger">
                     BANKRUPT
@@ -67,7 +71,11 @@ export function MarketView() {
             <div className="font-mono text-xl font-bold text-terminal-text">
               {formatCurrency(company.currentPrice)}
             </div>
-            <div className={`font-mono text-sm ${isPositive ? "text-terminal-success" : "text-terminal-danger"}`}>
+            <div
+              className={`font-mono text-sm ${
+                isPositive ? "text-terminal-success" : "text-terminal-danger"
+              }`}
+            >
               {formatPercent(priceChange)}
             </div>
           </div>
@@ -79,7 +87,7 @@ export function MarketView() {
   return (
     <div className="space-y-6">
       {/* Search Bar */}
-      <MarketSearchBar 
+      <MarketSearchBar
         onStockClick={setSelectedCompany}
         onSearchChange={setSearchQuery}
       />
@@ -88,7 +96,7 @@ export function MarketView() {
       <MarketOverview />
 
       {/* Sector Performance Bar - Full Width */}
-      <SectorPerformanceBar 
+      <SectorPerformanceBar
         onSectorClick={setFilterSector}
         selectedSector={filterSector}
       />
@@ -111,24 +119,25 @@ export function MarketView() {
       </div>
 
       {/* All Stocks List */}
-      <Card 
+      <Card
         title={
-          searchQuery 
-            ? `Search Results (${filteredCompanies.length})` 
-            : filterSector 
-              ? `${filterSector} Stocks (${filteredCompanies.length})`
-              : `All Stocks (${filteredCompanies.length})`
+          searchQuery
+            ? `Search Results (${filteredCompanies.length})`
+            : filterSector
+            ? `${filterSector} Stocks (${filteredCompanies.length})`
+            : `All Stocks (${filteredCompanies.length})`
         }
       >
         {filteredCompanies.length === 0 ? (
           <div className="text-terminal-muted font-mono text-sm text-center py-8">
-            {searchQuery 
+            {searchQuery
               ? `No stocks found matching "${searchQuery}"`
-              : "No stocks to display"
-            }
+              : "No stocks to display"}
           </div>
         ) : (
-          <div className="space-y-2">{filteredCompanies.map(renderCompany)}</div>
+          <div className="space-y-2">
+            {filteredCompanies.map(renderCompany)}
+          </div>
         )}
       </Card>
 
