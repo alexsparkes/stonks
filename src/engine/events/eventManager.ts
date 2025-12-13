@@ -38,6 +38,7 @@ export class EventManager {
             id: uuidv4(),
             turn: gameState.currentTurn,
             type: 'chain',
+            read: false,
             chainId: newChain.id,
             chainStep: 0,
         };
@@ -52,6 +53,7 @@ export class EventManager {
             ...template,
             id: uuidv4(),
             turn: gameState.currentTurn,
+            read: false,
         };
         newEvents.push(event);
     }

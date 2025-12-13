@@ -20,6 +20,10 @@ function AppShell() {
   const isProcessingTurn = useGameStore(state => state.isProcessingTurn)
   const advanceTurn = useGameStore(state => state.advanceTurn)
   const resetGame = useGameStore(state => state.resetGame)
+  const emails = useGameStore(state => state.emails)
+  const unreadCount = emails.filter(e => !e.read).length
+  const newsEvents = useGameStore(state => state.newsEvents)
+  const unreadNewsCount = newsEvents.filter(n => !n.read).length
 
   // Initialize game on first load if no companies exist
   useEffect(() => {
@@ -80,7 +84,14 @@ function AppShell() {
                   }`
                 }
               >
-                Doomburg
+                <div className="flex items-center gap-2">
+                  Doomburg
+                  {unreadNewsCount > 0 && (
+                    <span className="px-2 py-0.5 bg-terminal-accent text-terminal-bg text-xs rounded font-bold">
+                      {unreadNewsCount}
+                    </span>
+                  )}
+                </div>
               </NavLink>
               <NavLink
                 to="/ai"
@@ -104,7 +115,14 @@ function AppShell() {
                   }`
                 }
               >
-                Emails
+                <div className="flex items-center gap-2">
+                  Emails
+                  {unreadCount > 0 && (
+                    <span className="px-2 py-0.5 bg-terminal-accent text-terminal-bg text-xs rounded font-bold">
+                      {unreadCount}
+                    </span>
+                  )}
+                </div>
               </NavLink>
             </div>
 

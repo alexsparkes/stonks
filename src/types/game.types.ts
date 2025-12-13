@@ -90,6 +90,7 @@ export interface GameEvent {
   headline: string;
   description: string;
   impact: number;
+  read: boolean;
   // For company/sector events
   affectedCompanyId?: string;
   affectedSector?: Sector;

@@ -22,6 +22,7 @@ interface GameStore extends GameState {
   makeTrade: (companyId: string, type: 'BUY' | 'SELL', shares: number) => TradeResult
   resetGame: () => void
   markEmailAsRead: (emailId: string) => void
+  markNewsAsRead: (newsId: string) => void
   toggleWatchlist: (companyId: string) => void
 
   // Selectors
@@ -218,6 +219,14 @@ export const useGameStore = create<GameStore>()(
         set(state => ({
           emails: state.emails.map(email =>
             email.id === emailId ? { ...email, read: true } : email
+          ),
+        }));
+      },
+
+      markNewsAsRead: (newsId: string) => {
+        set(state => ({
+          newsEvents: state.newsEvents.map(news =>
+            news.id === newsId ? { ...news, read: true } : news
           ),
         }));
       },
