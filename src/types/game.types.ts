@@ -112,6 +112,7 @@ export interface EventChain {
   id: string;
   name: string;
   currentStep: number;
+  affectedCompanyId?: string;
   nextTrigger: (gameState: GameState) => boolean;
   steps: Omit<GameEvent, 'id' | 'turn' | 'type' | 'chainId' | 'chainStep'>[];
 }
@@ -155,6 +156,15 @@ export interface Email {
 
 export interface GameState {
   // Core state
+  gameStarted: boolean
+  gameOver: boolean
+  gameOverReason?: {
+    year: number
+    annualReturn: number
+    portfolioValue: number
+    startValue: number
+  }
+  playerName: string
   currentTurn: number
   isProcessingTurn: boolean
   gameStartDate: string;

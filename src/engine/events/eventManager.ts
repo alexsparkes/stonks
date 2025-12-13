@@ -29,18 +29,31 @@ export class EventManager {
       if (this.activeChains.find(c => c.id === chainTemplate.id)) return; // Chain already active
 
       if (chainTemplate.nextTrigger(gameState)) {
-        const newChain: EventChain = { ...chainTemplate, currentStep: 0 };
+        // Select a company for this chain (prefer TECH companies for now)
+        const techCompanies = gameState.companies.filter(
+          c => c.sector === 'TECH' && !c.isBankrupt
+        );
+        const targetCompany = techCompanies.length > 0
+          ? techCompanies[Math.floor(Math.random() * techCompanies.length)]
+          : gameState.companies.filter(c => !c.isBankrupt)[0];
+
+        if (!targetCompany) return; // No valid companies
+
+        const newChain: EventChain = { ...chainTemplate, currentStep: 0, affectedCompanyId: targetCompany.id };
         this.activeChains.push(newChain);
         
         const firstStep = newChain.steps[0];
         const event: GameEvent = {
             ...firstStep,
+            headline: firstStep.headline.replace('{company}', targetCompany.name),
+            description: firstStep.description.replace(/\{company\}/g, targetCompany.name),
             id: uuidv4(),
             turn: gameState.currentTurn,
             type: 'chain',
             read: false,
             chainId: newChain.id,
             chainStep: 0,
+            affectedCompanyId: targetCompany.id,
         };
         newEvents.push(event);
       }

@@ -42,7 +42,7 @@ export function processTurn(gameState: GameState): GameState {
   const isYearEnd = (gameState.currentTurn + 1) % MONTHS_PER_YEAR === 1 && (gameState.currentTurn + 1) > 1
 
   // Step 6: Generate emails based on new events
-  const newEmails = generateEmailsForTurn(gameState, newEvents, isYearEnd);
+  const emailResult = generateEmailsForTurn(gameState, newEvents, isYearEnd);
 
   return {
     ...gameState,
@@ -52,7 +52,9 @@ export function processTurn(gameState: GameState): GameState {
     sectorTrends: updatedSectorTrends,
     newsEvents: allNews,
     activeEventChains: updatedChains,
-    emails: [...gameState.emails, ...newEmails],
+    emails: [...gameState.emails, ...emailResult.emails],
+    gameOver: emailResult.shouldTerminate || false,
+    gameOverReason: emailResult.terminationData,
   }
 }
 

@@ -21,13 +21,13 @@ const createMacroEventEmail = (event: GameEvent, turn: number): Email => ({
     read: false,
 });
 
-function generatePerformanceReviewEmail(gameState: GameState): Email | null {
+function generatePerformanceReviewEmail(gameState: GameState): { email: Email | null, shouldTerminate: boolean, terminationData?: any } {
   const { humanPlayer, currentTurn } = gameState;
   const history = humanPlayer.portfolioValueHistory;
 
   // We need at least 12 months of history to do a review
   if (!history || history.length < 12) {
-    return null;
+    return { email: null, shouldTerminate: false };
   }
 
   // The review happens at the end of turn 12, 24, etc.
@@ -38,40 +38,59 @@ function generatePerformanceReviewEmail(gameState: GameState): Email | null {
 
   if (!startOfYearHistory || !endOfYearHistory) {
     // Not enough data in history for a full year review
-    return null;
+    return { email: null, shouldTerminate: false };
   }
 
   const startValue = startOfYearHistory.value;
   const endValue = endOfYearHistory.value;
 
-  if (startValue === 0) return null;
+  if (startValue === 0) return { email: null, shouldTerminate: false };
 
   const annualReturn = (endValue - startValue) / startValue;
   const target = 0.25; // 25%
+  const year = Math.floor(currentTurn / 12);
 
   let subject = '';
   let body = '';
+  let shouldTerminate = false;
 
   if (annualReturn >= target) {
     subject = 'Annual Performance Review: Excellent Work!';
-    body = `Congratulations,\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, exceeding the junior trader target of 25%.\n\nWe're impressed with your performance. Keep up the great work.\n\nBest,\nThe Management`;
+    body = `Dear ${gameState.playerName},\n\nCongratulations! Your annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, exceeding the junior trader target of 25%.\n\nWe're impressed with your performance. Keep up the great work.\n\nBest,\nThe Management`;
   } else {
-    subject = 'Annual Performance Review: Action Required';
-    body = `Attention,\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, which is below the required 25% target for your position.\n\nWhile we understand market volatility, consistent underperformance is not acceptable. We expect to see significant improvement in the coming year.\n\nYour position will be under review.\n\nRegards,\nThe Management`;
+    // First year failure - warning
+    if (year === 1) {
+      subject = 'Annual Performance Review: Warning';
+      body = `Dear ${gameState.playerName},\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, which is below the required 25% target for your position.\n\nThis is your first year, so we're giving you another chance. However, consistent underperformance will result in immediate termination.\n\nImprove your performance or lose your job.\n\nRegards,\nThe Management`;
+    } else {
+      // Second or subsequent year failure - termination
+      subject = 'Annual Performance Review: Termination Notice';
+      body = `Dear ${gameState.playerName},\n\nYour annual portfolio return was ${(annualReturn * 100).toFixed(2)}%, which is below the required 25% target.\n\nAfter giving you multiple opportunities to meet our performance standards, we have no choice but to terminate your employment with Stonks Inc., effective immediately.\n\nYour position has been eliminated.\n\nRegards,\nThe Management`;
+      shouldTerminate = true;
+    }
   }
 
   return {
-    id: uuidv4(),
-    turn: currentTurn + 1,
-    sender: 'The Management',
-    subject,
-    body,
-    read: false,
+    email: {
+      id: uuidv4(),
+      turn: currentTurn + 1,
+      sender: 'The Management',
+      subject,
+      body,
+      read: false,
+    },
+    shouldTerminate,
+    terminationData: shouldTerminate ? {
+      year,
+      annualReturn,
+      portfolioValue: endValue,
+      startValue,
+    } : undefined
   };
 }
 
 
-export function generateEmailsForTurn(gameState: GameState, newEvents: GameEvent[], isYearEnd: boolean): Email[] {
+export function generateEmailsForTurn(gameState: GameState, newEvents: GameEvent[], isYearEnd: boolean): { emails: Email[], shouldTerminate: boolean, terminationData?: any } {
   const newEmails: Email[] = [];
   const { humanPlayer, currentTurn, companies } = gameState;
 
@@ -93,11 +112,14 @@ export function generateEmailsForTurn(gameState: GameState, newEvents: GameEvent
 
   // 3. Generate performance review email at year end
   if (isYearEnd) {
-    const reviewEmail = generatePerformanceReviewEmail(gameState);
-    if (reviewEmail) {
-      newEmails.push(reviewEmail);
+    const reviewResult = generatePerformanceReviewEmail(gameState);
+    if (reviewResult.email) {
+      newEmails.push(reviewResult.email);
+    }
+    if (reviewResult.shouldTerminate) {
+      return { emails: newEmails, shouldTerminate: true, terminationData: reviewResult.terminationData };
     }
   }
 
-  return newEmails;
+  return { emails: newEmails, shouldTerminate: false };
 }

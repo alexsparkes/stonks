@@ -18,6 +18,8 @@ import { formatCurrency } from '../utils/formatting'
 interface GameStore extends GameState {
   // Actions
   initializeGame: () => void
+  startGame: () => void
+  setPlayerName: (name: string) => void
   advanceTurn: () => void
   makeTrade: (companyId: string, type: 'BUY' | 'SELL', shares: number) => TradeResult
   resetGame: () => void
@@ -100,6 +102,10 @@ The Management`,
   };
 
   return {
+    gameStarted: false,
+    gameOver: false,
+    gameOverReason: undefined,
+    playerName: "Trader",
     currentTurn: 1,
     isProcessingTurn: false,
     gameStartDate: '2025-01-01',
@@ -130,6 +136,14 @@ export const useGameStore = create<GameStore>()(
       // Actions
       initializeGame: () => {
         set(createInitialState())
+      },
+
+      startGame: () => {
+        set({ gameStarted: true })
+      },
+
+      setPlayerName: (name: string) => {
+        set({ playerName: name })
       },
 
       advanceTurn: () => {
