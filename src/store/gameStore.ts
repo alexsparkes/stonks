@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { GameState, Player, Sector, LeaderboardEntry, AIStrategyType, Email } from '../types/game.types'
 import { generateInitialCompanies } from '../data/initialCompanies'
+import { generateHistoricalData } from '../engine/game/pregeneration'
 import { STARTING_CASH } from '../data/constants'
 import { processTurn } from '../engine/game/turnProcessor'
 import { executeTrade, TradeResult } from '../engine/game/tradeExecutor'
@@ -69,7 +70,9 @@ function createAIPlayers(): Player[] {
 }
 
 function createInitialState(): GameState {
-  const companies = generateInitialCompanies();
+  // Generate companies and populate with 12 months of historical data
+  const rawCompanies = generateInitialCompanies();
+  const companies = generateHistoricalData(rawCompanies, 12, '2025-01-01');
   const calendarEvents = generateCalendarEvents(companies, 1);
 
   const welcomeEmail: Email = {
