@@ -5,13 +5,39 @@ export function calculatePortfolioValue(
   portfolio: Portfolio,
   companies: Company[]
 ): number {
+  // Calculate stock holdings value
   const stockValue = portfolio.holdings.reduce((total, holding) => {
     const company = companies.find(c => c.id === holding.companyId)
     if (!company || company.isBankrupt) return total
     return total + (holding.shares * company.currentPrice)
   }, 0)
 
-  return portfolio.cash + stockValue
+  // Calculate short position value (negative if losing money)
+  const shortValue = portfolio.shortPositions.reduce((total, short) => {
+    const company = companies.find(c => c.id === short.companyId)
+    if (!company) return total
+    // Short P/L = (borrow price - current price) * shares - borrowing costs
+    const profitLoss = (short.borrowPrice - company.currentPrice) * short.shares - short.borrowingCost
+    return total + profitLoss + short.collateral // Add collateral back since it's locked
+  }, 0)
+
+  // Calculate options value (intrinsic value of in-the-money options)
+  const optionsValue = portfolio.optionsContracts.reduce((total, option) => {
+    if (option.exercised) return total
+    const company = companies.find(c => c.id === option.companyId)
+    if (!company) return total
+
+    let intrinsicValue = 0
+    if (option.type === 'CALL') {
+      intrinsicValue = Math.max(0, (company.currentPrice - option.strikePrice) * option.shares)
+    } else {
+      intrinsicValue = Math.max(0, (option.strikePrice - company.currentPrice) * option.shares)
+    }
+    
+    return total + intrinsicValue
+  }, 0)
+
+  return portfolio.cash + stockValue + shortValue + optionsValue
 }
 
 export function calculateStockValue(

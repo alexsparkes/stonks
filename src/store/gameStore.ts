@@ -1,11 +1,20 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { GameState, Player, Sector, LeaderboardEntry, AIStrategyType, Email } from '../types/game.types'
+import { GameState, Player, Sector, LeaderboardEntry, AIStrategyType, Email, OrderType, OptionType, ShortPosition } from '../types/game.types'
 import { generateInitialCompanies } from '../data/initialCompanies'
 import { generateHistoricalData } from '../engine/game/pregeneration'
 import { STARTING_CASH } from '../data/constants'
 import { processTurn } from '../engine/game/turnProcessor'
-import { executeTrade, TradeResult } from '../engine/game/tradeExecutor'
+import { 
+  executeTrade, 
+  TradeResult, 
+  placeLimitOrder, 
+  openShortPosition, 
+  closeShortPosition, 
+  buyOptionsContract, 
+  exerciseOption,
+  cancelLimitOrder
+} from '../engine/game/tradeExecutor'
 import { generateCalendarEvents } from '../engine/game/calendar';
 import {
   calculatePortfolioValue,
@@ -22,6 +31,12 @@ interface GameStore extends GameState {
   setPlayerName: (name: string) => void
   advanceTurn: () => void
   makeTrade: (companyId: string, type: 'BUY' | 'SELL', shares: number) => TradeResult
+  placeLimitOrder: (companyId: string, type: OrderType, shares: number, targetPrice: number, expirationTurns?: number) => TradeResult
+  cancelLimitOrder: (orderId: string) => TradeResult
+  openShort: (companyId: string, shares: number) => TradeResult
+  closeShort: (shortPositionId: string) => TradeResult
+  buyOption: (companyId: string, type: OptionType, strikePrice: number, shares: number, premium: number, expirationTurns?: number) => TradeResult
+  exerciseOption: (optionId: string) => TradeResult
   resetGame: () => void
   markEmailAsRead: (emailId: string) => void
   markNewsAsRead: (newsId: string) => void
@@ -43,7 +58,10 @@ function createInitialPlayer(): Player {
       playerId: 'human-player',
       cash: STARTING_CASH,
       holdings: [],
-      transactionHistory: []
+      transactionHistory: [],
+      shortPositions: [],
+      limitOrders: [],
+      optionsContracts: []
     },
     portfolioValueHistory: [{ turn: 1, value: STARTING_CASH }],
   }
@@ -66,7 +84,10 @@ function createAIPlayers(): Player[] {
       playerId: config.id,
       cash: STARTING_CASH,
       holdings: [],
-      transactionHistory: []
+      transactionHistory: [],
+      shortPositions: [],
+      limitOrders: [],
+      optionsContracts: []
     },
     portfolioValueHistory: [{ turn: 1, value: STARTING_CASH }],
   }))
@@ -220,6 +241,152 @@ export const useGameStore = create<GameStore>()(
           set({
             humanPlayer: updatedPlayer
           })
+        }
+
+        return result
+      },
+
+      placeLimitOrder: (companyId: string, type: OrderType, shares: number, targetPrice: number, expirationTurns?: number): TradeResult => {
+        const state = get()
+        const { updatedPlayer, result } = placeLimitOrder(
+          state.humanPlayer,
+          companyId,
+          type,
+          shares,
+          targetPrice,
+          state.currentTurn,
+          expirationTurns
+        )
+
+        if (result.success) {
+          set({ humanPlayer: updatedPlayer })
+        }
+
+        return result
+      },
+
+      cancelLimitOrder: (orderId: string): TradeResult => {
+        const state = get()
+        const { updatedPlayer, result } = cancelLimitOrder(state.humanPlayer, orderId)
+
+        if (result.success) {
+          set({ humanPlayer: updatedPlayer })
+        }
+
+        return result
+      },
+
+      openShort: (companyId: string, shares: number): TradeResult => {
+        const state = get()
+        const company = state.companies.find(c => c.id === companyId)
+
+        if (!company) {
+          return { success: false, message: 'Company not found' }
+        }
+
+        const { updatedPlayer, result } = openShortPosition(
+          state.humanPlayer,
+          company,
+          shares,
+          state.currentTurn
+        )
+
+        if (result.success) {
+          set({ humanPlayer: updatedPlayer })
+        }
+
+        return result
+      },
+
+      closeShort: (shortPositionId: string): TradeResult => {
+        const state = get()
+        const shortPosition = state.humanPlayer.portfolio.shortPositions.find(
+          sp => sp.id === shortPositionId
+        )
+
+        if (!shortPosition) {
+          return { success: false, message: 'Short position not found' }
+        }
+
+        const company = state.companies.find(c => c.id === shortPosition.companyId)
+
+        if (!company) {
+          return { success: false, message: 'Company not found' }
+        }
+
+        const { updatedPlayer, result } = closeShortPosition(
+          state.humanPlayer,
+          shortPosition,
+          company.currentPrice,
+          state.currentTurn
+        )
+
+        if (result.success) {
+          set({ humanPlayer: updatedPlayer })
+        }
+
+        return result
+      },
+
+      buyOption: (companyId: string, type: OptionType, strikePrice: number, shares: number, premium: number, expirationTurns?: number): TradeResult => {
+        const state = get()
+        const company = state.companies.find(c => c.id === companyId)
+
+        if (!company) {
+          return { success: false, message: 'Company not found' }
+        }
+
+        const { updatedPlayer, result } = buyOptionsContract(
+          state.humanPlayer,
+          company,
+          type,
+          strikePrice,
+          shares,
+          premium,
+          state.currentTurn,
+          expirationTurns
+        )
+
+        if (result.success) {
+          set({ humanPlayer: updatedPlayer })
+        }
+
+        return result
+      },
+
+      exerciseOption: (optionId: string): TradeResult => {
+        const state = get()
+        const option = state.humanPlayer.portfolio.optionsContracts.find(
+          opt => opt.id === optionId
+        )
+
+        if (!option) {
+          return { success: false, message: 'Option not found' }
+        }
+
+        if (option.exercised) {
+          return { success: false, message: 'Option already exercised' }
+        }
+
+        if (state.currentTurn > option.expirationTurn) {
+          return { success: false, message: 'Option expired' }
+        }
+
+        const company = state.companies.find(c => c.id === option.companyId)
+
+        if (!company) {
+          return { success: false, message: 'Company not found' }
+        }
+
+        const { updatedPlayer, result } = exerciseOption(
+          state.humanPlayer,
+          option,
+          company.currentPrice,
+          state.currentTurn
+        )
+
+        if (result.success) {
+          set({ humanPlayer: updatedPlayer })
         }
 
         return result

@@ -18,7 +18,7 @@ export const newsTemplates: NewsTemplate[] = [
       '{SECTOR} stocks benefit from favorable regulations'
     ],
     targetType: 'SECTOR',
-    impactRange: [0.05, 0.12]
+    impactRange: [0.02, 0.06]
   },
 
   // Sector-wide negative news
@@ -31,7 +31,7 @@ export const newsTemplates: NewsTemplate[] = [
       '{SECTOR} sector retreats on profit-taking'
     ],
     targetType: 'SECTOR',
-    impactRange: [-0.12, -0.05]
+    impactRange: [-0.06, -0.02]
   },
 
   // Company-specific positive news
@@ -48,7 +48,7 @@ export const newsTemplates: NewsTemplate[] = [
       'Rumors of a new product from {COMPANY} on Doomburg spark investor interest'
     ],
     targetType: 'COMPANY',
-    impactRange: [0.08, 0.20]
+    impactRange: [0.04, 0.10]
   },
 
   // Company-specific negative news
@@ -63,7 +63,7 @@ export const newsTemplates: NewsTemplate[] = [
       '{COMPANY} reports disappointing sales figures'
     ],
     targetType: 'COMPANY',
-    impactRange: [-0.20, -0.08]
+    impactRange: [-0.10, -0.04]
   },
 
   // Market-wide positive news
@@ -76,7 +76,7 @@ export const newsTemplates: NewsTemplate[] = [
       'Market reaches new highs on positive sentiment'
     ],
     targetType: 'MARKET',
-    impactRange: [0.03, 0.08]
+    impactRange: [0.02, 0.05]
   },
 
   // Market-wide negative news
@@ -89,7 +89,7 @@ export const newsTemplates: NewsTemplate[] = [
       'Market correction underway as investors flee risk'
     ],
     targetType: 'MARKET',
-    impactRange: [-0.08, -0.03]
+    impactRange: [-0.05, -0.02]
   },
 
   // Tech-specific

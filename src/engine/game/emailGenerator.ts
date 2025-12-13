@@ -1,4 +1,5 @@
-import { GameState, GameEvent, Email, Company } from '../../types/game.types';
+import { GameState, GameEvent, Email, Company, DividendPayment } from '../../types/game.types';
+import { formatCurrency } from '../../utils/formatting';
 
 // A simple ID generator for now
 const uuidv4 = () => String(Date.now() + Math.random());
@@ -90,7 +91,53 @@ function generatePerformanceReviewEmail(gameState: GameState): { email: Email | 
 }
 
 
-export function generateEmailsForTurn(gameState: GameState, newEvents: GameEvent[], isYearEnd: boolean): { emails: Email[], shouldTerminate: boolean, terminationData?: any } {
+function generateDividendEmail(
+  dividendPayments: DividendPayment[], 
+  playerName: string,
+  turn: number
+): Email | null {
+  // No email if no dividends received
+  if (dividendPayments.length === 0) {
+    return null;
+  }
+
+  // Calculate total dividend
+  const totalDividend = dividendPayments.reduce(
+    (sum, payment) => sum + payment.totalDividend, 
+    0
+  );
+
+  // Build email body with breakdown
+  let body = `Dear ${playerName},\n\n`;
+  body += `Congratulations! You've received quarterly dividend payments totaling ${formatCurrency(totalDividend)}.\n\n`;
+  body += `Dividend Breakdown:\n`;
+  body += `${'='.repeat(60)}\n`;
+
+  dividendPayments.forEach(payment => {
+    body += `\n${payment.companyName} ($${payment.companyTicker})\n`;
+    body += `  Shares Held: ${payment.shares.toLocaleString()}\n`;
+    body += `  Dividend per Share: ${formatCurrency(payment.dividendPerShare)}\n`;
+    body += `  Total Payment: ${formatCurrency(payment.totalDividend)}\n`;
+  });
+
+  body += `\n${'='.repeat(60)}\n`;
+  body += `\nTotal Dividends Received: ${formatCurrency(totalDividend)}\n\n`;
+  body += `These funds have been credited to your account and are available for trading immediately.\n\n`;
+  body += `Keep holding quality dividend stocks to build passive income!\n\n`;
+  body += `Best regards,\nStonks Inc. Account Services`;
+
+  return {
+    id: uuidv4(),
+    turn: turn,
+    sender: 'Stonks Inc. Account Services',
+    subject: `Quarterly Dividend Payment - ${formatCurrency(totalDividend)}`,
+    body,
+    read: false
+  };
+}
+
+
+export function generateEmailsForTurn(gameState: GameState, newEvents: GameEvent[], isYearEnd: boolean, dividendPayments: DividendPayment[] = []): { emails: Email[], shouldTerminate: boolean, terminationData?: any } {
   const newEmails: Email[] = [];
   const { humanPlayer, currentTurn, companies } = gameState;
 
@@ -107,6 +154,18 @@ export function generateEmailsForTurn(gameState: GameState, newEvents: GameEvent
     // 2. Create emails for high-impact macro events so the player doesn't miss them
     if (event.type === 'macro' && Math.abs(event.impact) > 40) { // Impact threshold
       newEmails.push(createMacroEventEmail(event, emailTurn));
+    }
+  }
+
+  // 2.5. Generate dividend email if applicable
+  if (dividendPayments.length > 0) {
+    const dividendEmail = generateDividendEmail(
+      dividendPayments, 
+      gameState.playerName, 
+      emailTurn
+    );
+    if (dividendEmail) {
+      newEmails.push(dividendEmail);
     }
   }
 

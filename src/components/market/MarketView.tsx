@@ -4,125 +4,132 @@ import { Company, Sector } from "../../types/game.types";
 import { Card } from "../common/Card";
 import { CompanyLogo } from "../common/CompanyLogo";
 import { TradeModal } from "./TradeModal";
+import { MarketOverview } from "./MarketOverview";
+import { SectorPerformanceBar } from "./SectorPerformanceBar";
+import { StockSuggestions } from "./StockSuggestions";
+import { MarketSearchBar } from "./MarketSearchBar";
+import { UpcomingEventsWidget } from "./UpcomingEventsWidget";
+import { MarketTopMovers } from "./MarketTopMovers";
+import { Watchlist } from "../dashboard/Watchlist";
+import { CompactNewsFeed } from "../dashboard/CompactNewsFeed";
 import { formatCurrency, formatPercent } from "../../utils/formatting";
 
 export function MarketView() {
   const companies = useGameStore((state) => state.companies);
-  const humanPlayer = useGameStore((state) => state.humanPlayer);
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
-  const [filterSector, setFilterSector] = useState<Sector | "ALL">("ALL");
+  const [filterSector, setFilterSector] = useState<Sector | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const watchedCompanies = companies.filter((c) =>
-    humanPlayer.watchlist.includes(c.id)
-  );
-
-  const filteredCompanies =
-    filterSector === "ALL"
-      ? companies
-      : companies.filter((c) => c.sector === filterSector);
-
-  const calculatePriceChange = (company: Company) => {
-    if (company.priceHistory.length < 2) return 0;
-    const previous =
-      company.priceHistory[company.priceHistory.length - 2].close;
-    const current = company.currentPrice;
-    return ((current - previous) / previous) * 100;
-  };
+  // Filter companies by sector and search query
+  const filteredCompanies = companies.filter((company) => {
+    const matchesSector = !filterSector || company.sector === filterSector;
+    const matchesSearch = !searchQuery.trim() || 
+      company.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      company.ticker.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      company.sector.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    return matchesSector && matchesSearch;
+  });
 
   const renderCompany = (company: Company) => {
-    const priceChange = calculatePriceChange(company);
+    const priceChange = ((company.currentPrice - company.previousPrice) / company.previousPrice);
     const isPositive = priceChange >= 0;
 
     return (
-      <div
+      <button
         key={company.id}
         onClick={() => !company.isBankrupt && setSelectedCompany(company)}
-        className={`p-4 rounded-lg ${
+        className={`w-full p-4 rounded border transition-all duration-200 ${
           company.isBankrupt
-            ? "bg-gray-900 opacity-50 cursor-not-allowed"
-            : "bg-gray-700 hover:bg-gray-600 cursor-pointer"
-        } transition-colors`}
+            ? "border-terminal-border bg-terminal-bg/20 opacity-50 cursor-not-allowed"
+            : "border-terminal-border bg-terminal-bg/30 hover:border-terminal-accent hover:bg-terminal-accent/5 cursor-pointer"
+        }`}
       >
         <div className="flex items-center justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-4">
-              <CompanyLogo ticker={company.ticker} className="w-10 h-10" />
-              <div>
-                <div className="font-bold text-white">{company.name}</div>
-                <div className="text-sm text-gray-400">
-                  ${company.ticker} • {company.sector.replace("_", " ")}
-                </div>
+          <div className="flex items-center gap-4 flex-1">
+            <CompanyLogo ticker={company.ticker} size="md" />
+            <div className="text-left">
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-terminal-text">{company.ticker}</span>
+                {company.isBankrupt && (
+                  <span className="px-2 py-0.5 bg-terminal-danger/20 text-terminal-danger text-xs font-mono rounded border border-terminal-danger">
+                    BANKRUPT
+                  </span>
+                )}
               </div>
-              {company.isBankrupt && (
-                <span className="px-2 py-1 bg-red-900 text-red-200 text-xs rounded">
-                  BANKRUPT
-                </span>
-              )}
+              <div className="font-mono text-sm text-terminal-muted">
+                {company.name} • {company.sector}
+              </div>
             </div>
           </div>
 
           <div className="text-right">
-            <div className="text-xl font-bold text-white">
+            <div className="font-mono text-xl font-bold text-terminal-text">
               {formatCurrency(company.currentPrice)}
             </div>
-            {company.priceHistory.length > 1 && (
-              <div
-                className={`text-sm ${
-                  isPositive ? "text-green-400" : "text-red-400"
-                }`}
-              >
-                {formatPercent(priceChange)}
-              </div>
-            )}
+            <div className={`font-mono text-sm ${isPositive ? "text-terminal-success" : "text-terminal-danger"}`}>
+              {formatPercent(priceChange)}
+            </div>
           </div>
         </div>
-      </div>
+      </button>
     );
   };
 
   return (
     <div className="space-y-6">
-      <Card title="My Watchlist">
-        {watchedCompanies.length === 0 ? (
-          <p className="text-gray-400">
-            You are not following any stocks. Buy a stock or use the 'Follow'
-            button in the trade window to add stocks here.
-          </p>
+      {/* Search Bar */}
+      <MarketSearchBar 
+        onStockClick={setSelectedCompany}
+        onSearchChange={setSearchQuery}
+      />
+
+      {/* Market Overview - Full Width */}
+      <MarketOverview />
+
+      {/* Sector Performance Bar - Full Width */}
+      <SectorPerformanceBar 
+        onSectorClick={setFilterSector}
+        selectedSector={filterSector}
+      />
+
+      {/* Two Column Grid - Stock Suggestions & Watchlist */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <StockSuggestions onStockClick={setSelectedCompany} />
+        <Watchlist onSelectCompany={setSelectedCompany} />
+      </div>
+
+      {/* Two Column Grid - Top Movers & Upcoming Events */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <MarketTopMovers onStockClick={setSelectedCompany} />
+        <UpcomingEventsWidget onStockClick={setSelectedCompany} />
+      </div>
+
+      {/* News Feed - Full Width */}
+      <div className="col-span-full">
+        <CompactNewsFeed />
+      </div>
+
+      {/* All Stocks List */}
+      <Card 
+        title={
+          searchQuery 
+            ? `Search Results (${filteredCompanies.length})` 
+            : filterSector 
+              ? `${filterSector} Stocks (${filteredCompanies.length})`
+              : `All Stocks (${filteredCompanies.length})`
+        }
+      >
+        {filteredCompanies.length === 0 ? (
+          <div className="text-terminal-muted font-mono text-sm text-center py-8">
+            {searchQuery 
+              ? `No stocks found matching "${searchQuery}"`
+              : "No stocks to display"
+            }
+          </div>
         ) : (
-          <div className="space-y-2">{watchedCompanies.map(renderCompany)}</div>
+          <div className="space-y-2">{filteredCompanies.map(renderCompany)}</div>
         )}
-      </Card>
-
-      <Card title="Stock Market">
-        {/* Sector Filter */}
-        <div className="mb-6 flex gap-2 flex-wrap">
-          <button
-            onClick={() => setFilterSector("ALL")}
-            className={`px-4 py-2 rounded-lg ${
-              filterSector === "ALL"
-                ? "bg-blue-600 text-white"
-                : "bg-gray-700 text-gray-300"
-            }`}
-          >
-            All Sectors
-          </button>
-          {Object.values(Sector).map((sector) => (
-            <button
-              key={sector}
-              onClick={() => setFilterSector(sector)}
-              className={`px-4 py-2 rounded-lg ${
-                filterSector === sector
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-700 text-gray-300"
-              }`}
-            >
-              {sector.replace("_", " ")}
-            </button>
-          ))}
-        </div>
-
-        {/* Stock List */}
-        <div className="space-y-2">{filteredCompanies.map(renderCompany)}</div>
       </Card>
 
       {/* Trade Modal */}

@@ -119,7 +119,7 @@ export function TopPerformers({ onSelectCompany }: TopPerformersProps) {
                     {perf.ticker}
                   </div>
                   <div className="text-xs text-terminal-muted font-mono">
-                    {perf.shares} shares
+                    {perf.shares.toFixed(4).replace(/\.?0+$/, "")} shares
                   </div>
                 </div>
 

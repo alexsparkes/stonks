@@ -28,9 +28,23 @@ export interface Company {
   revenue: number        // In millions
   dividendYield: number  // 0-0.10 (0-10%)
   marketCap: number      // In millions
+  sharesOutstanding: number // Shares outstanding in millions
+  
+  // Financial metrics
+  eps: number           // Earnings per share
+  bookValue: number     // Book value per share
+  debtToEquity: number  // Debt to equity ratio
+  profitMargin: number  // Profit margin percentage
+  quarterlyRevenue: number  // Last quarter revenue in millions
+  quarterlyEarnings: number // Last quarter earnings in millions
+  nextEarningsDate: number  // Turn number for next earnings
+  yearlyHigh: number    // 52-week high
+  yearlyLow: number     // 52-week low
 
   // Price data
   currentPrice: number
+  previousPrice: number
+  fundamentalValue: number // Intrinsic value for mean reversion
   priceHistory: PricePoint[]
 
   // State
@@ -46,14 +60,62 @@ export interface Holding {
   totalCost: number      // Total invested
 }
 
+export interface ShortPosition {
+  id: string
+  companyId: string
+  shares: number
+  borrowPrice: number    // Price at which shares were borrowed
+  borrowTurn: number     // Turn when position was opened
+  borrowingCost: number  // Accumulated borrowing fees
+  collateral: number     // Collateral held for the position
+}
+
+export type OrderType = 'LIMIT_BUY' | 'LIMIT_SELL' | 'STOP_LOSS'
+
+export interface LimitOrder {
+  id: string
+  playerId: string
+  companyId: string
+  type: OrderType
+  shares: number
+  targetPrice: number    // Price at which to execute
+  createdTurn: number
+  expirationTurn?: number // Optional expiration
+}
+
+export type OptionType = 'CALL' | 'PUT'
+
+export interface OptionsContract {
+  id: string
+  playerId: string
+  companyId: string
+  type: OptionType
+  strikePrice: number    // Price at which option can be exercised
+  premium: number        // Price paid for the option
+  shares: number         // Number of shares the option represents
+  purchaseTurn: number
+  expirationTurn: number // Turn when option expires
+  exercised: boolean
+}
+
 export interface Transaction {
   turn: number
   companyId: string
-  type: 'BUY' | 'SELL'
+  type: 'BUY' | 'SELL' | 'DIVIDEND' | 'SHORT_OPEN' | 'SHORT_CLOSE' | 'OPTION_BUY' | 'OPTION_EXERCISE' | 'OPTION_EXPIRE' | 'BORROWING_FEE'
   shares: number
   pricePerShare: number
   total: number
   timestamp: Date
+  relatedId?: string     // For linking options/shorts to their transactions
+}
+
+export interface DividendPayment {
+  companyId: string
+  companyName: string
+  companyTicker: string
+  shares: number
+  dividendPerShare: number
+  totalDividend: number
 }
 
 export interface Portfolio {
@@ -61,6 +123,9 @@ export interface Portfolio {
   cash: number
   holdings: Holding[]
   transactionHistory: Transaction[]
+  shortPositions: ShortPosition[]
+  limitOrders: LimitOrder[]
+  optionsContracts: OptionsContract[]
 }
 
 export enum AIStrategyType {

@@ -86,9 +86,7 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
     }
   };
 
-  const maxAffordable = Math.floor(
-    humanPlayer.portfolio.cash / company.currentPrice
-  );
+  const maxAffordable = humanPlayer.portfolio.cash / company.currentPrice;
 
   // Format price history for chart
   const chartData = filteredHistory.map((point) => {
@@ -122,7 +120,7 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
       onClose={onClose}
       title={`Trade ${company.name} ($${company.ticker})`}
     >
-      <div className="flex gap-6 min-h-[500px]">
+      <div className="flex gap-6 min-h-[650px]">
         {/* Left Column - Chart */}
         <div className="flex-1 flex flex-col">
           <div className="bg-terminal-panel border border-terminal-border rounded-lg p-4 flex-1 flex flex-col">
@@ -228,14 +226,14 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
         </div>
 
         {/* Right Column - Trading Controls */}
-        <div className="w-80 flex flex-col gap-4">
+        <div className="w-80 flex flex-col gap-4 max-h-[600px] overflow-y-auto">
           {/* Company Info */}
           <div className="bg-gray-700 p-4 rounded-lg">
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
                 <div className="text-gray-400 text-xs">Shares Owned</div>
                 <div className="text-lg font-bold text-white">
-                  {sharesOwned}
+                  {sharesOwned.toFixed(4).replace(/\.?0+$/, "")}
                 </div>
               </div>
               <div>
@@ -243,6 +241,124 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
                 <div className="text-lg font-semibold text-green-400">
                   {formatCurrency(humanPlayer.portfolio.cash)}
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Company Details */}
+          <div className="bg-terminal-panel border border-terminal-border rounded-lg p-4">
+            <h3 className="text-sm font-bold text-terminal-accent mb-3">
+              Company Details
+            </h3>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-400">Market Cap</span>
+                <span className="text-white font-mono">
+                  {formatCurrency(
+                    company.currentPrice * company.sharesOutstanding
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">P/E Ratio</span>
+                <span className="text-white font-mono">
+                  {company.eps > 0
+                    ? (company.currentPrice / company.eps).toFixed(2)
+                    : "N/A"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">EPS</span>
+                <span className="text-white font-mono">
+                  {formatCurrency(company.eps)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Book Value</span>
+                <span className="text-white font-mono">
+                  {formatCurrency(company.bookValue)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Debt/Equity</span>
+                <span className="text-white font-mono">
+                  {company.debtToEquity.toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Profit Margin</span>
+                <span className="text-white font-mono">
+                  {(company.profitMargin * 100).toFixed(1)}%
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">52-Week Range</span>
+                <span className="text-white font-mono">
+                  {formatCurrency(company.yearlyLow)} -{" "}
+                  {formatCurrency(company.yearlyHigh)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Dividend Yield</span>
+                <span className="text-white font-mono">
+                  {company.dividendYield > 0
+                    ? `${(company.dividendYield * 100).toFixed(2)}%`
+                    : "N/A"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Financials */}
+          <div className="bg-terminal-panel border border-terminal-border rounded-lg p-4">
+            <h3 className="text-sm font-bold text-terminal-accent mb-3">
+              Financials
+            </h3>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-400">Quarterly Revenue</span>
+                <span className="text-white font-mono">
+                  {formatCurrency(company.quarterlyRevenue)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Quarterly Earnings</span>
+                <span className="text-white font-mono">
+                  {formatCurrency(company.quarterlyEarnings)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Annual Revenue</span>
+                <span className="text-white font-mono">
+                  {formatCurrency(company.quarterlyRevenue * 4)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Next Earnings */}
+          <div className="bg-terminal-panel border border-terminal-border rounded-lg p-4">
+            <h3 className="text-sm font-bold text-terminal-accent mb-3">
+              Next Earnings Report
+            </h3>
+            <div className="text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-400">Expected on Turn</span>
+                <span className="text-white font-mono font-bold">
+                  {company.nextEarningsDate}
+                </span>
+              </div>
+              <div className="flex justify-between mt-2">
+                <span className="text-gray-400">Turns Away</span>
+                <span
+                  className={`font-mono font-bold ${
+                    company.nextEarningsDate - currentTurn <= 1
+                      ? "text-neon-green"
+                      : "text-white"
+                  }`}
+                >
+                  {Math.max(0, company.nextEarningsDate - currentTurn)}
+                </span>
               </div>
             </div>
           </div>
@@ -268,25 +384,24 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
           {/* Shares Input */}
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">
-              Number of Shares
+              Number of Shares (or fractions)
             </label>
             <input
               type="number"
               value={shares}
               onChange={(e) => setShares(e.target.value)}
-              min="1"
+              step="0.0001"
+              min="0.0001"
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Enter number of shares"
+              placeholder="Enter number of shares (e.g., 0.5)"
             />
             <div className="mt-2 flex gap-2">
               <button
                 onClick={() =>
                   setShares(
-                    String(
-                      Math.floor(
-                        (tradeType === "BUY" ? maxAffordable : sharesOwned) / 4
-                      )
-                    )
+                    (
+                      (tradeType === "BUY" ? maxAffordable : sharesOwned) / 4
+                    ).toFixed(4)
                   )
                 }
                 className="text-sm text-blue-400 hover:text-blue-300"
@@ -296,11 +411,9 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
               <button
                 onClick={() =>
                   setShares(
-                    String(
-                      Math.floor(
-                        (tradeType === "BUY" ? maxAffordable : sharesOwned) / 2
-                      )
-                    )
+                    (
+                      (tradeType === "BUY" ? maxAffordable : sharesOwned) / 2
+                    ).toFixed(4)
                   )
                 }
                 className="text-sm text-blue-400 hover:text-blue-300"
@@ -310,12 +423,9 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
               <button
                 onClick={() =>
                   setShares(
-                    String(
-                      Math.floor(
-                        (tradeType === "BUY" ? maxAffordable : sharesOwned) *
-                          0.75
-                      )
-                    )
+                    (
+                      (tradeType === "BUY" ? maxAffordable : sharesOwned) * 0.75
+                    ).toFixed(4)
                   )
                 }
                 className="text-sm text-blue-400 hover:text-blue-300"
@@ -325,7 +435,9 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
               <button
                 onClick={() =>
                   setShares(
-                    String(tradeType === "BUY" ? maxAffordable : sharesOwned)
+                    (tradeType === "BUY" ? maxAffordable : sharesOwned).toFixed(
+                      4
+                    )
                   )
                 }
                 className="text-sm text-blue-400 hover:text-blue-300"
