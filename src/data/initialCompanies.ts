@@ -34,7 +34,10 @@ export function generateInitialCompanies(): Company[] {
         currentPrice: Number(basePrice.toFixed(2)),
         priceHistory: [{
           turn: 1,
-          price: Number(basePrice.toFixed(2)),
+          open: Number(basePrice.toFixed(2)),
+          high: Number(basePrice.toFixed(2)),
+          low: Number(basePrice.toFixed(2)),
+          close: Number(basePrice.toFixed(2)),
           date: new Date()
         }],
 

@@ -76,7 +76,7 @@ function backfillPortfolioHistory(
       if (company) {
         // Find the price at this turn from price history
         const pricePoint = company.priceHistory.find(p => p.turn === turn)
-        const price = pricePoint ? pricePoint.price : company.currentPrice
+        const price = pricePoint ? pricePoint.close : company.currentPrice
         stockValue += holding.shares * price
       }
     })

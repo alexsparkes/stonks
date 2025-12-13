@@ -4,7 +4,7 @@ import { useGameStore } from '../../store/gameStore'
 import { Modal } from '../common/Modal'
 import { Button } from '../common/Button'
 import { formatCurrency } from '../../utils/formatting'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart, Bar, Cell } from 'recharts'
 
 interface TradeModalProps {
   isOpen: boolean
@@ -19,9 +19,11 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
 
   const humanPlayer = useGameStore(state => state.humanPlayer)
   const makeTrade = useGameStore(state => state.makeTrade)
+  const toggleWatchlist = useGameStore(state => state.toggleWatchlist)
 
   if (!company) return null
 
+  const isFollowing = humanPlayer.watchlist.includes(company.id)
   const currentHolding = humanPlayer.portfolio.holdings.find(h => h.companyId === company.id)
   const sharesOwned = currentHolding?.shares || 0
   const sharesNum = parseInt(shares) || 0
@@ -53,15 +55,22 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
   const chartData = company.priceHistory.map(point => {
     const year = Math.floor((point.turn - 1) / 12) + 1
     const month = ((point.turn - 1) % 12) + 1
+    const isGrowing = point.close > point.open
     return {
       turn: point.turn,
-      price: point.price,
-      label: `Y${year} M${month}`
+      label: `Y${year} M${month}`,
+      wick: [point.low, point.high],
+      body: isGrowing ? [point.open, point.close] : [point.close, point.open],
+      isGrowing,
+      open: point.open,
+      high: point.high,
+      low: point.low,
+      close: point.close,
     }
   })
 
   // Calculate price change
-  const firstPrice = company.priceHistory[0]?.price || company.currentPrice
+  const firstPrice = company.priceHistory[0]?.close || company.currentPrice
   const priceChange = company.currentPrice - firstPrice
   const priceChangePercent = firstPrice > 0 ? (priceChange / firstPrice) * 100 : 0
   const priceChangeColor = priceChange >= 0 ? 'text-neon-green' : 'text-red-400'
@@ -73,7 +82,16 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
         {chartData.length > 1 && (
           <div className="bg-terminal-panel border border-terminal-border rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-terminal-text">Price History</h3>
+              <div className="flex items-center gap-4">
+                <h3 className="text-sm font-semibold text-terminal-text">Price History</h3>
+                <Button 
+                  className="text-xs px-2 py-1"
+                  variant={isFollowing ? 'secondary' : 'primary'} 
+                  onClick={() => toggleWatchlist(company.id)}
+                >
+                  {isFollowing ? 'Unfollow' : 'Follow'}
+                </Button>
+              </div>
               <div className="text-right">
                 <div className="font-mono text-lg font-bold text-terminal-accent">
                   {formatCurrency(company.currentPrice)}
@@ -84,7 +102,7 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
               </div>
             </div>
             <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={chartData}>
+              <ComposedChart data={chartData} barCategoryGap={-7}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1a2332" />
                 <XAxis
                   dataKey="label"
@@ -108,17 +126,27 @@ export function TradeModal({ isOpen, onClose, company }: TradeModalProps) {
                     fontSize: '11px'
                   }}
                   labelStyle={{ color: '#00d4ff', fontWeight: 'bold' }}
-                  formatter={(value: number) => [formatCurrency(value), 'Price']}
+                  formatter={(value: any, name: any, props: any) => {
+                    const { open, high, low, close } = props.payload;
+                    return [
+                      `Open: ${formatCurrency(open)}`,
+                      `High: ${formatCurrency(high)}`,
+                      `Low: ${formatCurrency(low)}`,
+                      `Close: ${formatCurrency(close)}`,
+                    ].join('\n');
+                  }}
                 />
-                <Line
-                  type="monotone"
-                  dataKey="price"
-                  stroke="#00d4ff"
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={{ r: 4, fill: '#00ffff' }}
-                />
-              </LineChart>
+                <Bar dataKey="wick" barSize={1}>
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.isGrowing ? '#26a69a' : '#ef5350'} />
+                  ))}
+                </Bar>
+                <Bar dataKey="body" barSize={7}>
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.isGrowing ? '#26a69a' : '#ef5350'} />
+                  ))}
+                </Bar>
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         )}

@@ -3,6 +3,7 @@ import { PortfolioStats } from './PortfolioStats'
 import { TopPerformers } from './TopPerformers'
 import { CompactNewsFeed } from './CompactNewsFeed'
 import { AIPerformanceWidget } from './AIPerformanceWidget'
+import { Watchlist } from './Watchlist'
 
 export function Dashboard() {
   return (
@@ -20,6 +21,7 @@ export function Dashboard() {
 
           {/* RIGHT COLUMN - News & Leaderboard */}
           <div className="lg:col-span-4 space-y-4">
+            <Watchlist />
             <CompactNewsFeed />
             <AIPerformanceWidget />
           </div>

@@ -1,16 +1,18 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { GameState, Player, Sector, LeaderboardEntry, AIStrategyType } from '../types/game.types'
+import { GameState, Player, Sector, LeaderboardEntry, AIStrategyType, Email } from '../types/game.types'
 import { generateInitialCompanies } from '../data/initialCompanies'
 import { STARTING_CASH } from '../data/constants'
 import { processTurn } from '../engine/game/turnProcessor'
 import { executeTrade, TradeResult } from '../engine/game/tradeExecutor'
+import { generateCalendarEvents } from '../engine/game/calendar';
 import {
   calculatePortfolioValue,
   calculateStockValue,
   calculateReturn,
   calculateReturnAmount
 } from '../engine/game/portfolioCalculator'
+import { formatCurrency } from '../utils/formatting'
 
 interface GameStore extends GameState {
   // Actions
@@ -18,6 +20,8 @@ interface GameStore extends GameState {
   advanceTurn: () => void
   makeTrade: (companyId: string, type: 'BUY' | 'SELL', shares: number) => TradeResult
   resetGame: () => void
+  markEmailAsRead: (emailId: string) => void
+  toggleWatchlist: (companyId: string) => void
 
   // Selectors
   getLeaderboard: () => LeaderboardEntry[]
@@ -30,12 +34,14 @@ function createInitialPlayer(): Player {
     id: 'human-player',
     name: 'You',
     isHuman: true,
+    watchlist: [],
     portfolio: {
       playerId: 'human-player',
       cash: STARTING_CASH,
       holdings: [],
       transactionHistory: []
-    }
+    },
+    portfolioValueHistory: [{ turn: 1, value: STARTING_CASH }],
   }
 }
 
@@ -51,23 +57,51 @@ function createAIPlayers(): Player[] {
     name: config.name,
     isHuman: false,
     aiStrategy: config.strategy,
+    watchlist: [],
     portfolio: {
       playerId: config.id,
       cash: STARTING_CASH,
       holdings: [],
       transactionHistory: []
-    }
+    },
+    portfolioValueHistory: [{ turn: 1, value: STARTING_CASH }],
   }))
 }
 
 function createInitialState(): GameState {
+  const companies = generateInitialCompanies();
+  const calendarEvents = generateCalendarEvents(companies, 1);
+
+  const welcomeEmail: Email = {
+    id: 'welcome-email-1',
+    turn: 1,
+    sender: 'HR, Stonks Inc.',
+    subject: 'Welcome to the Team, Junior Trader!',
+    body: `Welcome to Stonks Inc.!
+
+We're thrilled to have you on board as our newest Junior Trader. This is a fast-paced environment where results matter.
+
+Your performance will be reviewed at the end of each year. As a Junior Trader, your goal is to achieve a portfolio return of at least 25%.
+
+Failure to meet this target will result in a formal review, and repeated underperformance may lead to termination of your contract.
+
+We've credited your trading account with ${formatCurrency(STARTING_CASH)}. Use it wisely.
+
+Now, get out there and make some money!
+
+Best,
+
+The Management`,
+    read: false,
+  };
+
   return {
     currentTurn: 1,
     isProcessingTurn: false,
     gameStartDate: '2025-01-01',
     humanPlayer: createInitialPlayer(),
     aiPlayers: createAIPlayers(),
-    companies: generateInitialCompanies(),
+    companies,
     sectorTrends: {
       [Sector.TECH]: 0,
       [Sector.FINANCE]: 0,
@@ -76,7 +110,10 @@ function createInitialState(): GameState {
       [Sector.CONSUMER_GOODS]: 0
     },
     newsEvents: [],
-    yearlyAwards: []
+    yearlyAwards: [],
+    calendarEvents,
+    activeEventChains: [],
+    emails: [welcomeEmail],
   }
 }
 
@@ -99,6 +136,12 @@ export const useGameStore = create<GameStore>()(
 
         // Process turn (updates prices, increments turn)
         const newState = processTurn(state)
+
+        if (newState.currentTurn % 12 === 1) {
+          const newYear = Math.floor(newState.currentTurn / 12) + 1;
+          const newCalendarEvents = generateCalendarEvents(newState.companies, newYear);
+          newState.calendarEvents = [...newState.calendarEvents, ...newCalendarEvents];
+        }
 
         // Track portfolio values for all players
         const humanPortfolioValue = calculatePortfolioValue(newState.humanPlayer.portfolio, newState.companies)
@@ -149,6 +192,13 @@ export const useGameStore = create<GameStore>()(
         )
 
         if (result.success) {
+          // If a stock is bought, automatically add it to the watchlist
+          if (type === 'BUY') {
+            const currentWatchlist = updatedPlayer.watchlist || [];
+            if (!currentWatchlist.includes(companyId)) {
+              updatedPlayer.watchlist = [...currentWatchlist, companyId];
+            }
+          }
           set({
             humanPlayer: updatedPlayer
           })
@@ -159,6 +209,31 @@ export const useGameStore = create<GameStore>()(
 
       resetGame: () => {
         set(createInitialState())
+      },
+
+      markEmailAsRead: (emailId: string) => {
+        set(state => ({
+          emails: state.emails.map(email =>
+            email.id === emailId ? { ...email, read: true } : email
+          ),
+        }));
+      },
+
+      toggleWatchlist: (companyId: string) => {
+        set(state => {
+          const watchlist = state.humanPlayer.watchlist;
+          const isInWatchlist = watchlist.includes(companyId);
+          const newWatchlist = isInWatchlist
+            ? watchlist.filter(id => id !== companyId)
+            : [...watchlist, companyId];
+          
+          return {
+            humanPlayer: {
+              ...state.humanPlayer,
+              watchlist: newWatchlist,
+            }
+          }
+        });
       },
 
       // Selectors

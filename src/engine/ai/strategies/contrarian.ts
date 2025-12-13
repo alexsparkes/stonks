@@ -18,14 +18,14 @@ export class ContrarianStrategy implements AIStrategy {
 
     // Calculate recent trend (opposite of momentum trader)
     const recentPrices = company.priceHistory.slice(-4)
-    const priceChange = (company.currentPrice - recentPrices[0].price) / recentPrices[0].price
+    const priceChange = (company.currentPrice - recentPrices[0].close) / recentPrices[0].close;
 
     // INVERSE: Negative momentum = high score (buy the dip!)
     score -= priceChange * 400
 
     // Look for oversold conditions (big recent drop)
     if (recentPrices.length >= 2) {
-      const lastPrice = recentPrices[recentPrices.length - 2].price
+      const lastPrice = recentPrices[recentPrices.length - 2].close
       const lastChange = (company.currentPrice - lastPrice) / lastPrice
 
       if (lastChange < -0.1) {
@@ -35,7 +35,7 @@ export class ContrarianStrategy implements AIStrategy {
 
     // Check if price is below historical average
     if (company.priceHistory.length > 6) {
-      const historicalAvg = company.priceHistory.slice(-12).reduce((sum, p) => sum + p.price, 0) / Math.min(12, company.priceHistory.length)
+      const historicalAvg = company.priceHistory.slice(-12).reduce((sum, p) => sum + p.close, 0) / Math.min(12, company.priceHistory.length)
       const deviation = (company.currentPrice - historicalAvg) / historicalAvg
 
       if (deviation < -0.2) {

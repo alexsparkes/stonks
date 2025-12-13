@@ -67,6 +67,14 @@ export function CompactNewsFeed() {
 
                   {/* Tags */}
                   <div className="flex items-center gap-2 text-xs">
+                    <span className={`font-mono px-1.5 py-0.5 rounded text-xs ${
+                      news.type === 'macro' ? 'bg-red-500 text-white' :
+                      news.type === 'sector' ? 'bg-blue-500 text-white' :
+                      news.type === 'chain' ? 'bg-purple-500 text-white' :
+                      'bg-gray-500 text-white'
+                    }`}>
+                      {news.type}
+                    </span>
                     {news.affectedSector && (
                       <span className="text-blue-300 font-mono">
                         {news.affectedSector.replace('_', ' ')}

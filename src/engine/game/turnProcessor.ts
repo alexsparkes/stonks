@@ -1,13 +1,14 @@
-import { GameState, Sector } from '../../types/game.types'
+import { GameState } from '../../types/game.types'
 import { updateCompanyPrice } from '../market/priceSimulator'
 import { MONTHS_PER_YEAR } from '../../data/constants'
 import { executeAITurn } from '../ai/decisionEngine'
-import { generateNewsEvents, getRelevantNews } from '../market/newsGenerator'
-import { updateSectorTrends } from '../market/sectorTrends'
+import { updateSectorTrends } from '../market/sectorTrends';
+import { EventManager } from '../events/eventManager'
+import { generateEmailsForTurn } from './emailGenerator'
 
 /**
  * Process a game turn
- * Phase 3: Now includes news generation and sector trends!
+ * Phase 4: Now includes the complex event system!
  */
 export function processTurn(gameState: GameState): GameState {
   const newTurn = gameState.currentTurn + 1
@@ -17,36 +18,41 @@ export function processTurn(gameState: GameState): GameState {
     executeAITurn(aiPlayer, gameState.companies, newTurn)
   )
 
-  // Step 2: Generate news events
-  const newsEvents = generateNewsEvents(
-    newTurn,
-    gameState.companies,
-    Object.values(Sector)
-  )
-  const allNews = [...gameState.newsEvents, ...newsEvents]
+  // Step 2: Process events
+  const eventManager = new EventManager(gameState);
+  const { newEvents, updatedChains } = eventManager.processTurn(gameState);
+  const allNews = [...gameState.newsEvents, ...newEvents];
 
   // Step 3: Update sector trends
-  const updatedSectorTrends = updateSectorTrends(gameState.sectorTrends)
+  const updatedSectorTrends = updateSectorTrends(gameState.sectorTrends);
 
   // Step 4: Update all stock prices (with news and sector trends!)
   const updatedCompanies = gameState.companies.map(company => {
-    const relevantNews = getRelevantNews(company, newsEvents)
-    const sectorTrend = updatedSectorTrends[company.sector]
-
+    const relevantNews = allNews.filter(
+      event =>
+        event.affectedCompanyId === company.id ||
+        event.affectedSector === company.sector ||
+        event.type === 'macro'
+    )
+    const sectorTrend = updatedSectorTrends[company.sector];
     return updateCompanyPrice(company, newTurn, sectorTrend, relevantNews)
   })
 
-  // Step 5: Check for year end (every 12 turns)
-  const isYearEnd = newTurn % MONTHS_PER_YEAR === 1 && newTurn > 1
-  const newYear = isYearEnd ? gameState.gameYear + 1 : gameState.gameYear
+  // Step 5: Check for year end for email generation
+  const isYearEnd = (gameState.currentTurn + 1) % MONTHS_PER_YEAR === 1 && (gameState.currentTurn + 1) > 1
+
+  // Step 6: Generate emails based on new events
+  const newEmails = generateEmailsForTurn(gameState, newEvents, isYearEnd);
 
   return {
     ...gameState,
     currentTurn: newTurn,
-    gameYear: newYear,
     companies: updatedCompanies,
     aiPlayers: updatedAIPlayers,
     sectorTrends: updatedSectorTrends,
-    newsEvents: allNews
+    newsEvents: allNews,
+    activeEventChains: updatedChains,
+    emails: [...gameState.emails, ...newEmails],
   }
 }
+

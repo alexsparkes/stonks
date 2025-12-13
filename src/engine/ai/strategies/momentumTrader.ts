@@ -18,7 +18,7 @@ export class MomentumTraderStrategy implements AIStrategy {
 
     // Calculate momentum (price change over last 3 turns)
     const recentPrices = company.priceHistory.slice(-3)
-    const priceChange = (company.currentPrice - recentPrices[0].price) / recentPrices[0].price
+    const priceChange = (company.currentPrice - recentPrices[0].close) / recentPrices[0].close
 
     // Strong positive momentum = high score
     score += priceChange * 500
@@ -28,8 +28,8 @@ export class MomentumTraderStrategy implements AIStrategy {
 
     // Check if trend is accelerating
     if (recentPrices.length === 3) {
-      const change1 = recentPrices[1].price - recentPrices[0].price
-      const change2 = company.currentPrice - recentPrices[1].price
+      const change1 = recentPrices[1].close - recentPrices[0].close
+      const change2 = company.currentPrice - recentPrices[1].close
       if (change2 > change1 && change2 > 0) {
         score += 60 // Accelerating uptrend - jump on it!
       }
@@ -37,7 +37,7 @@ export class MomentumTraderStrategy implements AIStrategy {
 
     // Recent strong performance (last turn)
     if (company.priceHistory.length >= 2) {
-      const lastPrice = company.priceHistory[company.priceHistory.length - 2].price
+      const lastPrice = company.priceHistory[company.priceHistory.length - 2].close
       const lastChange = (company.currentPrice - lastPrice) / lastPrice
       score += lastChange * 300
     }

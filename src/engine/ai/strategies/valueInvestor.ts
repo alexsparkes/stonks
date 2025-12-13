@@ -33,7 +33,7 @@ export class ValueInvestorStrategy implements AIStrategy {
     // Check if undervalued based on price history
     if (company.priceHistory.length > 3) {
       const recentPrices = company.priceHistory.slice(-6)
-      const avgPrice = recentPrices.reduce((sum, p) => sum + p.price, 0) / recentPrices.length
+      const avgPrice = recentPrices.reduce((sum, p) => sum + p.close, 0) / recentPrices.length
       if (company.currentPrice < avgPrice * 0.9) {
         score += 40 // Trading below recent average - value opportunity!
       }

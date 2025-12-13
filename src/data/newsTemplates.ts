@@ -43,7 +43,9 @@ export const newsTemplates: NewsTemplate[] = [
       '{COMPANY} beats analyst expectations',
       '{COMPANY} unveils innovative new technology',
       '{COMPANY} expands into new markets',
-      '{COMPANY} receives industry award recognition'
+      '{COMPANY} receives industry award recognition',
+      'Rumors of a new product from {COMPANY} spark investor interest',
+      'Rumors of a new product from {COMPANY} on Doomburg spark investor interest'
     ],
     targetType: 'COMPANY',
     impactRange: [0.08, 0.20]

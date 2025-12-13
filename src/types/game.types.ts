@@ -9,9 +9,12 @@ export enum Sector {
 }
 
 export interface PricePoint {
-  turn: number
-  price: number
-  date: Date
+  turn: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  date: Date;
 }
 
 export interface Company {
@@ -73,19 +76,43 @@ export interface Player {
   name: string
   isHuman: boolean
   portfolio: Portfolio
+  watchlist: string[]
   aiStrategy?: AIStrategyType
   portfolioValueHistory?: { turn: number; value: number }[]
 }
 
-export interface NewsEvent {
-  id: string
-  turn: number
-  headline: string
-  description: string
-  affectedSector?: Sector
-  affectedCompanyId?: string
-  impact: number          // -1 to 1 multiplier
-  timestamp: Date
+export type GameEventType = 'company' | 'sector' | 'macro' | 'chain';
+
+export interface GameEvent {
+  id: string;
+  turn: number;
+  type: GameEventType;
+  headline: string;
+  description: string;
+  impact: number;
+  // For company/sector events
+  affectedCompanyId?: string;
+  affectedSector?: Sector;
+  // For macro events
+  sectorImpacts?: Partial<Record<Sector, number>>;
+  // For event chains
+  chainId?: string;
+  chainStep?: number;
+}
+
+export interface NewsArticle {
+  id: string;
+  turn: number;
+  headline: string;
+  timestamp: Date;
+}
+
+export interface EventChain {
+  id: string;
+  name: string;
+  currentStep: number;
+  nextTrigger: (gameState: GameState) => boolean;
+  steps: Omit<GameEvent, 'id' | 'turn' | 'type' | 'chainId' | 'chainStep'>[];
 }
 
 export interface YearlyAward {
@@ -110,6 +137,21 @@ export interface LeaderboardEntry {
   rank: number
 }
 
+export interface CalendarEvent {
+  turn: number;
+  type: 'Earnings Report' | 'IPO';
+  companyId: string;
+}
+
+export interface Email {
+  id: string;
+  turn: number;
+  sender: string;
+  subject: string;
+  body: string;
+  read: boolean;
+}
+
 export interface GameState {
   // Core state
   currentTurn: number
@@ -123,7 +165,10 @@ export interface GameState {
   // Market
   companies: Company[]
   sectorTrends: Record<Sector, number> // -1 to 1 trend
-  newsEvents: NewsEvent[]
+  newsEvents: GameEvent[]
+  calendarEvents: CalendarEvent[];
+  activeEventChains: EventChain[];
+  emails: Email[];
 
   // Awards
   yearlyAwards: YearlyAward[]
